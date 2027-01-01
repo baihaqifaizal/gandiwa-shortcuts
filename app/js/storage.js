@@ -75,3 +75,70 @@ const Storage = {
         URL.revokeObjectURL(url);
     }
 };
+
+/**
+ * Wallpaper is kept as a WebP blob in Cache Storage (not base64 in chrome.storage.local).
+ */
+const Wallpaper = {
+    CACHE_NAME: 'gandiwa-wallpaper',
+    CACHE_KEY: 'https://gandiwa.local/wallpaper.webp',
+    _objectUrl: null,
+
+    async _cache() {
+        return caches.open(this.CACHE_NAME);
+    },
+
+    async get() {
+        try {
+            const cache = await this._cache();
+            const res = await cache.match(this.CACHE_KEY);
+            if (!res) return null;
+            const blob = await res.blob();
+            return blob && blob.size > 0 ? blob : null;
+        } catch (err) {
+            console.error('[Wallpaper.get] Error:', err);
+            return null;
+        }
+    },
+
+    async saveBlob(blob) {
+        const cache = await this._cache();
+        await cache.put(this.CACHE_KEY, new Response(blob, {
+            headers: { 'Content-Type': blob.type || 'image/webp' }
+        }));
+    },
+
+    async convert(source) {
+        const blob = typeof source === 'string' ? await (await fetch(source)).blob() : source;
+        const bitmap = await createImageBitmap(blob);
+        const maxSide = Math.min(2560, Math.max(1920, Math.round(
+            Math.max(screen.width, screen.height) * Math.min(window.devicePixelRatio || 1, 2)
+        )));
+        const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+        const width = Math.max(1, Math.round(bitmap.width * scale));
+        const height = Math.max(1, Math.round(bitmap.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, width, height);
+        if (bitmap.close) bitmap.close();
+        let out = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.82));
+        if (!out) out = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+        return out;
+    },
+
+    apply(blob) {
+        this.revoke();
+        this._objectUrl = URL.createObjectURL(blob);
+        document.body.style.backgroundImage = `url("${this._objectUrl}")`;
+        document.body.style.backgroundSize = 'cover';
+        document.body.style.backgroundPosition = 'center';
+    },
+
+    revoke() {
+        if (this._objectUrl) {
+            URL.revokeObjectURL(this._objectUrl);
+            this._objectUrl = null;
+        }
+    }
+};

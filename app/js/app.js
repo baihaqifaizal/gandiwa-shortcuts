@@ -880,44 +880,43 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Event Listeners
     const wallpaperInput = document.getElementById('input-wallpaper');
     if (wallpaperInput) {
-        wallpaperInput.addEventListener('change', (e) => {
+        wallpaperInput.addEventListener('change', async (e) => {
             const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = async (ev) => {
-                    const base64 = ev.target.result;
-                    await State.setWallpaper(base64);
-                    document.body.style.backgroundImage = `url(${base64})`;
-                    document.body.style.backgroundSize = 'cover';
-                    document.body.style.backgroundPosition = 'center';
-                };
-                reader.readAsDataURL(file);
+            if (!file) return;
+            try {
+                const blob = await Wallpaper.convert(file);
+                await Wallpaper.saveBlob(blob);
+                Wallpaper.apply(blob);
+                if (State.data.settings.wallpaper) {
+                    delete State.data.settings.wallpaper;
+                    await Storage.save(State.data);
+                }
+            } catch (err) {
+                console.error('Wallpaper error:', err);
+                alert('Gagal memproses wallpaper.');
+            } finally {
+                wallpaperInput.value = '';
             }
         });
     }
 
     const backupWallpaperBtn = document.getElementById('backup-wallpaper-btn');
     if (backupWallpaperBtn) {
-        backupWallpaperBtn.addEventListener('click', () => {
-            const wallpaper = State.data.settings?.wallpaper;
-            if (!wallpaper) {
+        backupWallpaperBtn.addEventListener('click', async () => {
+            const blob = await Wallpaper.get();
+            if (!blob) {
                 alert('Tidak ada wallpaper yang disetel.');
                 return;
             }
-            
-            // Extract extension if possible
-            let ext = 'jpg';
-            const match = wallpaper.match(/^data:image\/(\w+);base64,/);
-            if (match && match[1]) {
-                ext = match[1];
-            }
-            
+            const ext = blob.type === 'image/png' ? 'png' : blob.type === 'image/jpeg' ? 'jpg' : 'webp';
+            const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            a.href = wallpaper;
+            a.href = url;
             a.download = `backup-wallpaper.${ext}`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         });
     }
 
@@ -953,10 +952,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderSidebar();
     renderDashboard();
     
-    if (State.data.settings.wallpaper) {
-        document.body.style.backgroundImage = `url(${State.data.settings.wallpaper})`;
-        document.body.style.backgroundSize = 'cover';
-        document.body.style.backgroundPosition = 'center';
+    const cachedWallpaper = await Wallpaper.get();
+    if (cachedWallpaper) {
+        Wallpaper.apply(cachedWallpaper);
+    } else if (State.data.settings.wallpaper) {
+        // Migrate legacy base64 wallpaper to WebP blob in Cache Storage
+        try {
+            const blob = await Wallpaper.convert(State.data.settings.wallpaper);
+            if (blob) {
+                await Wallpaper.saveBlob(blob);
+                Wallpaper.apply(blob);
+                delete State.data.settings.wallpaper;
+                await Storage.save(State.data);
+            }
+        } catch (err) {
+            console.error('Wallpaper migration error:', err);
+        }
     }
 
     // Reveal entire app smoothly all at once without glitch
