@@ -70,6 +70,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     let focusInterval = null;
     let focusTimeLeft = 25 * 60; // default seconds
     let isFocusRunning = false;
+    let focusAudioCtx = null;
+
+    function playFocusAlert() {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!focusAudioCtx) focusAudioCtx = new Ctx();
+            if (focusAudioCtx.state === 'suspended') focusAudioCtx.resume();
+            const now = focusAudioCtx.currentTime;
+            [880, 1100, 1320].forEach((freq, i) => {
+                const osc = focusAudioCtx.createOscillator();
+                const gain = focusAudioCtx.createGain();
+                const start = now + i * 0.18;
+                osc.type = 'sine';
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.exponentialRampToValueAtTime(0.25, start + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+                osc.connect(gain).connect(focusAudioCtx.destination);
+                osc.start(start);
+                osc.stop(start + 0.17);
+            });
+        } catch (e) {}
+    }
 
     function formatTime(seconds) {
         const m = Math.floor(seconds / 60);
@@ -93,14 +117,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (Notification.permission === 'granted') {
             new Notification('Focus Session Complete! 🎉', {
                 body: 'Great job! Time for a break.',
-                icon: 'icons/icon128.png'
+                icon: chrome.runtime.getURL('app/icons/icon128.png')
             });
         } else if (Notification.permission !== 'denied') {
             Notification.requestPermission().then(permission => {
                 if (permission === 'granted') {
                     new Notification('Focus Session Complete! 🎉', {
                         body: 'Great job! Time for a break.',
-                        icon: 'icons/icon128.png'
+                        icon: chrome.runtime.getURL('app/icons/icon128.png')
                     });
                 }
             });
@@ -131,11 +155,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
         
         // Play notification sound
-        try {
-            const audio = new Audio('app/assets/focus-alert.wav');
-            audio.volume = 0.5;
-            audio.play().catch(() => {});
-        } catch (e) {}
+        playFocusAlert();
         
         // Dismiss on OK click
         toast.querySelector('.focus-toast-btn').addEventListener('click', () => {
@@ -180,6 +200,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (isNaN(focusTimeLeft) || focusTimeLeft <= 0) {
             focusTimeLeft = 25 * 60;
         }
+
+        // Unlock audio on user gesture so the completion beep is allowed
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) {
+                if (!focusAudioCtx) focusAudioCtx = new Ctx();
+                focusAudioCtx.resume();
+            }
+        } catch (e) {}
 
         isFocusRunning = true;
         focusInput.readOnly = true;
@@ -527,26 +556,23 @@ document.addEventListener('DOMContentLoaded', async () => {
                 
                 const setFallback = () => {
                      // Globe SVG
+                     img.onerror = null;
                      img.src = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjODg4ODg4IiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+PGNpcmNsZSBjeD0iMTIiIGN5PSIxMiIgcj0iMTAiLz48bGluZSB4MT0iMiIgeTE9IjEyIiB4Mj0iMjIiIHkyPSIxMiIvPjxwYXRoIGQ9Ik0xMiAyYTE1LjMgMTUuMyAwIDAgMSA0IDEwIDE1LjMgMTUuMyAwIDAgMS00IDEwIDE1LjMgMTUuMyAwIDAgMS00LTEwIDE1LjMgMTUuMyAwIDAgMSA0LTEweiIvPjwvc3ZnPg==';
                      img.style.opacity = '0.7';
                 };
                 
                 const loadAutoFavicon = () => {
                     img.style.opacity = '1';
-                    // Use domain_url with full URL for most accurate results
-                    // Add cache-buster to force refresh on each page load
-                    const cacheBuster = Date.now();
-                    img.src = `https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(item.url)}&_=${cacheBuster}`;
-                    img.onerror = () => {
-                        // Fallback to domain-only
-                        try {
-                            const urlObj = new URL(item.url);
-                            img.src = `https://www.google.com/s2/favicons?sz=64&domain=${urlObj.hostname}&_=${cacheBuster}`;
-                            img.onerror = setFallback;
-                        } catch (e) {
-                            setFallback();
-                        }
-                    };
+                    // Local Chrome favicon cache: zero network requests
+                    try {
+                        const faviconUrl = new URL(chrome.runtime.getURL('/_favicon/'));
+                        faviconUrl.searchParams.set('pageUrl', item.url);
+                        faviconUrl.searchParams.set('size', '64');
+                        img.onerror = setFallback;
+                        img.src = faviconUrl.toString();
+                    } catch (e) {
+                        setFallback();
+                    }
                 };
 
                 // Check if custom icon URL exists
@@ -613,7 +639,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                         // Skip if dropping on itself
                         if (data.itemId === item.id) return;
                         
-                        console.log('[Drop on Item] Moving', data.itemId, 'from', data.categoryId, 'to', categoryId, 'before', item.id);
                         
                         await State.moveItem(data.categoryId, data.itemId, categoryId, item.id);
                         Renderer.render(State.data, container);
@@ -1025,18 +1050,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const contextEdit = document.getElementById('context-edit');
     const contextDelete = document.getElementById('context-delete');
     
-    console.log('Context menu elements:', {
-        contextMenu,
-        contextOpenNewTab,
-        contextEdit,
-        contextDelete
-    });
-    
     let currentContextItem = { categoryId: null, itemId: null, itemData: null, isChromeBookmark: false };
 
     // Show context menu at mouse position
     window.showContextMenu = (x, y, categoryId, itemId, isChromeBookmark = false) => {
-        console.log('showContextMenu called:', {categoryId, itemId, isChromeBookmark});
         
         // Find item data
         let item = null;
@@ -1079,7 +1096,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             navigator.clipboard.writeText(currentContextItem.itemData.url)
                 .then(() => {
                     // Optional: Show some feedback like a toast
-                    console.log('Link copied to clipboard');
                 })
                 .catch(err => {
                     console.error('Failed to copy: ', err);
@@ -1102,10 +1118,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Handle delete action
     contextDelete.addEventListener('click', async () => {
-        console.log('Delete clicked', currentContextItem);
         
         if (currentContextItem.itemId) {
-            console.log('Deleting item:', currentContextItem.categoryId, currentContextItem.itemId, 'isChromeBookmark:', currentContextItem.isChromeBookmark);
             
             let success = false;
             
@@ -1118,7 +1132,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 console.error('Chrome bookmark delete error:', chrome.runtime.lastError);
                                 reject(chrome.runtime.lastError);
                             } else {
-                                console.log('Chrome bookmark deleted successfully');
                                 resolve();
                             }
                         });
@@ -1148,10 +1161,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 );
             }
             
-            console.log('Delete success:', success);
             
             if (success && !currentContextItem.isChromeBookmark) {
-                console.log('Re-rendering UI');
                 Renderer.render(State.data, container);
             }
         } else {

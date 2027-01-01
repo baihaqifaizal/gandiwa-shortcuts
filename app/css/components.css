@@ -11,8 +11,8 @@ header {
     gap: 24px;
     padding: 20px 32px;
     background: var(--bg-glass);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     position: relative;
@@ -51,24 +51,6 @@ header {
         width: 16px;
         height: 16px;
     }
-}
-
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-}
-
-.brand-logo {
-    width: 56px;
-    height: 56px;
-    object-fit: contain;
-    filter: drop-shadow(0 4px 12px rgba(102, 126, 234, 0.3));
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.brand-logo:hover {
-    transform: scale(1.1) rotate(5deg);
 }
 
 h1 {
@@ -184,11 +166,6 @@ h1 {
     font-size: 18px;
     font-weight: 700;
     letter-spacing: 0.02em;
-}
-
-.datetime-separator {
-    font-size: 16px;
-    opacity: 0.6;
 }
 
 .date-display {
@@ -335,8 +312,8 @@ h1 {
     position: relative;
     margin-bottom: 24px; /* Space between vertical items in masonry */
     background: var(--bg-glass);
-    -webkit-backdrop-filter: blur(24px);
-    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     padding: 20px;
@@ -448,11 +425,6 @@ h1 {
 
 .view-grid .item.drag-over::before {
     opacity: 1;
-}
-
-.view-grid .items-grid.drag-over {
-    background: rgba(102, 126, 234, 0.1);
-    border-radius: 12px;
 }
 
 .view-grid .item:active {
@@ -683,8 +655,8 @@ h1 {
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.8);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -702,8 +674,8 @@ h1 {
 .modal {
     position: relative;
     background: rgba(15, 8, 24, 0.98);
-    backdrop-filter: blur(32px);
-    -webkit-backdrop-filter: blur(32px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border-active);
     border-radius: var(--radius-lg);
     padding: 40px;
@@ -825,8 +797,8 @@ h1 {
 .context-menu {
     position: fixed;
     background: rgba(15, 8, 24, 0.98);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(102, 126, 234, 0.4);
     border-radius: var(--radius-md);
     padding: 8px;
@@ -973,8 +945,8 @@ h1 {
     gap: 20px;
     padding: 32px 48px;
     background: linear-gradient(135deg, rgba(102, 126, 234, 0.95), rgba(118, 75, 162, 0.95));
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 24px;
     box-shadow: 0 20px 60px rgba(102, 126, 234, 0.4),

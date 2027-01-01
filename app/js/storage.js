@@ -1,30 +1,30 @@
 const Storage = {
     /**
-     * Load data in parallel with non-blocking caching for blazing fast performance
+     * Load cached data from chrome.storage.local.
+     * Only seed from bookmarks-data.json when local storage is still empty,
+     * so user edits are never overwritten and new tabs do no disk writes.
      * @returns {Promise<Object>} The merged data object
      */
     async load() {
         try {
-            const [localItems, response] = await Promise.all([
-                new Promise((resolve) => chrome.storage.local.get(null, resolve)),
-                fetch(chrome.runtime.getURL('bookmarks-data.json'))
-            ]);
+            const localItems = await new Promise((resolve) => chrome.storage.local.get(null, resolve));
+            if (localItems && Array.isArray(localItems.categories) && localItems.categories.length > 0) {
+                return localItems;
+            }
 
+            const response = await fetch(chrome.runtime.getURL('bookmarks-data.json'));
             if (response.ok) {
                 const fileData = await response.json();
-                
                 if (localItems && localItems.settings && localItems.settings.wallpaper) {
                     fileData.settings = fileData.settings || {};
                     fileData.settings.wallpaper = localItems.settings.wallpaper;
                 }
-
-                // Cache non-blocking in background
-                chrome.storage.local.set(fileData);
+                await new Promise((resolve) => chrome.storage.local.set(fileData, resolve));
                 return fileData;
             }
             return localItems || { settings: { viewMode: 'grid' }, categories: [] };
         } catch (err) {
-            console.error('[Storage.load] Fast load error:', err);
+            console.error('[Storage.load] Load error:', err);
             return new Promise((resolve) => chrome.storage.local.get(null, resolve));
         }
     },
@@ -35,8 +35,6 @@ const Storage = {
      * @returns {Promise<void>}
      */
     async save(data) {
-        console.log('[Storage.save] Menyimpan ke local storage. Categories:', data.categories?.map(c => c.id + ':' + c.items?.length));
-        
         await new Promise((resolve) => {
             chrome.storage.local.set(data, () => {
                 if (chrome.runtime.lastError) {

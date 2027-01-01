@@ -33,9 +33,7 @@ const State = {
                 });
             });
             if (needsSave) {
-                console.log('[State.init] Migrating old data...');
                 await Storage.save(this.data);
-                console.log('[State.init] Migration saved.');
             }
         }
 
@@ -106,8 +104,6 @@ const State = {
      * @param {string} url 
      */
     async addItem(categoryId, title, url, icon = '') {
-        console.log('[State.addItem] Adding to category:', categoryId, 'Title:', title);
-        console.log('[State.addItem] Current categories:', this.data.categories.map(c => c.id + ':' + c.items.length));
         
         const category = this.data.categories.find(c => c.id === categoryId);
         if (category) {
@@ -118,10 +114,7 @@ const State = {
                 icon: (icon && icon.trim()) ? icon.trim() : 'default'
             };
             category.items.push(newItem);
-            console.log('[State.addItem] Item added:', newItem.id);
-            console.log('[State.addItem] Saving... Categories now:', this.data.categories.map(c => c.id + ':' + c.items.length));
             await Storage.save(this.data);
-            console.log('[State.addItem] Save complete.');
         } else {
             console.error('[State.addItem] Category not found:', categoryId);
         }
@@ -134,25 +127,19 @@ const State = {
      * @returns {boolean} success
      */
     async deleteItem(categoryId, itemId) {
-        console.log('State.deleteItem called with:', categoryId, itemId);
         
         const category = this.data.categories.find(c => c.id === categoryId);
-        console.log('Found category:', category);
         
         if (category) {
             const initialLength = category.items.length;
-            console.log('Initial items length:', initialLength);
             
             category.items = category.items.filter(item => item.id !== itemId);
-            console.log('New items length:', category.items.length);
             
             if (category.items.length < initialLength) {
                 await Storage.save(this.data);
-                console.log('Data saved successfully');
                 return true;
             }
         }
-        console.log('Delete failed - category not found or item not found');
         return false;
     },
 
@@ -164,12 +151,9 @@ const State = {
      * @returns {boolean} success
      */
     async editItem(categoryId, itemId, updates) {
-        console.log('editItem called:', { categoryId, itemId, updates });
         const category = this.data.categories.find(c => c.id === categoryId);
-        console.log('Found category:', category?.name);
         if (category) {
             const item = category.items.find(i => i.id === itemId);
-            console.log('Found item:', item?.title);
             if (item) {
                 if (updates.title !== undefined) item.title = updates.title;
                 if (updates.url !== undefined) item.url = updates.url;
@@ -178,11 +162,9 @@ const State = {
                 }
                 
                 await Storage.save(this.data);
-                console.log('Item updated successfully');
                 return true;
             }
         }
-        console.log('editItem failed - category or item not found');
         return false;
     },
 
@@ -242,8 +224,6 @@ const State = {
      * @param {string} targetItemId 
      */
     async moveItem(sourceCatId, sourceItemId, targetCatId, targetItemId) {
-        console.log('[State.moveItem] Move:', sourceItemId, 'from', sourceCatId, 'to', targetCatId);
-        console.log('[State.moveItem] Before - Categories:', this.data.categories.map(c => c.id + ':' + c.items.length));
         
         const sourceCat = this.data.categories.find(c => c.id === sourceCatId);
         const targetCat = this.data.categories.find(c => c.id === targetCatId);
@@ -260,7 +240,6 @@ const State = {
         }
         
         const [movedItem] = sourceCat.items.splice(itemIndex, 1);
-        console.log('[State.moveItem] Removed item from source. Source now has:', sourceCat.items.length);
         
         if (targetItemId) {
             const targetIndex = targetCat.items.findIndex(i => i.id === targetItemId);
@@ -272,12 +251,8 @@ const State = {
         } else {
             targetCat.items.push(movedItem);
         }
-        console.log('[State.moveItem] Added item to target. Target now has:', targetCat.items.length);
-        console.log('[State.moveItem] After - Categories:', this.data.categories.map(c => c.id + ':' + c.items.length));
         
-        console.log('[State.moveItem] Saving...');
         await Storage.save(this.data);
-        console.log('[State.moveItem] Save complete.');
         return true;
     }
 };
