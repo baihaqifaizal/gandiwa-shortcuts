@@ -43,15 +43,6 @@ const State = {
 
 
     /**
-     * Set Application Wallpaper
-     * @param {string|null} base64Image 
-     */
-    async setWallpaper(base64Image) {
-        this.data.settings.wallpaper = base64Image;
-        await Storage.updateSetting('wallpaper', base64Image);
-    },
-
-    /**
      * Load native Chrome bookmarks and add them as a read-only category
      */
     chromeTree: null,
@@ -182,14 +173,8 @@ const State = {
             throw new Error('Invalid data structure');
         }
         
-        // Preserve current wallpaper
-        const currentWallpaper = this.data.settings?.wallpaper;
-
         this.data = jsonData;
-        
-        // Restore wallpaper and ensure settings exist
         this.data.settings = this.data.settings || {};
-        this.data.settings.wallpaper = currentWallpaper;
         
         await Storage.save(this.data);
     },
