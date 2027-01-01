@@ -9,14 +9,10 @@
     "bookmarks",
     "favicon"
   ],
-  "host_permissions": [
-    "http://localhost:3000/*",
-    "http://127.0.0.1:3000/*"
-  ],
   "icons": {
-    "16": "app/assets/favicon.webp",
-    "48": "app/assets/favicon.webp",
-    "128": "app/assets/favicon.webp"
+    "16": "app/icons/icon16.png",
+    "48": "app/icons/icon48.png",
+    "128": "app/icons/icon128.png"
   },
   "chrome_url_overrides": {
     "newtab": "newtab.html"

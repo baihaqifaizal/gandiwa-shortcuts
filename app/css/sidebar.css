@@ -6,8 +6,8 @@
 aside {
     width: 280px;
     background: var(--bg-glass);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     padding: 20px 0;
@@ -140,16 +140,6 @@ aside.collapsed {
     opacity: 0.8;
 }
 
-/* Tree Structure */
-.tree-node {
-    padding-left: 0;
-    list-style: none;
-}
-
-.tree-node li {
-    position: relative;
-}
-
 .tree-toggle {
     width: 20px;
     height: 20px;
@@ -248,21 +238,6 @@ body.light-mode .notes-header {
     background: rgba(0, 0, 0, 0.02);
 }
 
-.notes-dots {
-    display: flex;
-    gap: 5px;
-}
-
-.dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-}
-
-.dot.red { background: #ff5f56; }
-.dot.yellow { background: #ffbd2e; }
-.dot.green { background: #27c93f; }
-
 .notes-title {
     font-family: var(--font-mono);
     font-size: 11px;
@@ -270,46 +245,6 @@ body.light-mode .notes-header {
     letter-spacing: 0.5px;
     flex: 1;
     margin-top: -2px; /* Slight lift up */
-}
-
-.notes-actions {
-    display: flex;
-    gap: 8px;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
-
-#right-sidebar:hover .notes-actions,
-.notes-actions.visible {
-    opacity: 1;
-}
-
-.note-action-btn {
-    background: transparent;
-    border: none;
-    padding: 4px;
-    cursor: pointer;
-    border-radius: var(--radius-sm);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-    color: var(--text-muted);
-}
-
-.note-action-btn svg {
-    width: 14px;
-    height: 14px;
-}
-
-.note-action-btn.check:hover {
-    background: rgba(39, 201, 63, 0.1);
-    color: #27c93f;
-}
-
-.note-action-btn.close:hover {
-    background: rgba(255, 95, 86, 0.1);
-    color: #ff5f56;
 }
 
 .notes-body {
